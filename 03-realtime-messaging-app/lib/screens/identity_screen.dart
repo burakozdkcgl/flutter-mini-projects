@@ -7,6 +7,8 @@ import '../widgets/paw_wallpaper.dart';
 import '../widgets/setup_banner.dart';
 import 'chat_screen.dart';
 
+enum _RemoteStatus { checking, live, offline }
+
 /// Entry screen with a diagonal split character selector (Pamuk top-left,
 /// Tarçın bottom-right) and a bottom dock for display name + Enter Chat.
 class IdentityScreen extends StatefulWidget {
@@ -33,20 +35,35 @@ class _IdentityScreenState extends State<IdentityScreen> {
     'user1': 'Pamuk',
     'user2': 'Tarçın',
   };
+  _RemoteStatus _remoteStatus = _RemoteStatus.checking;
 
   @override
   void initState() {
     super.initState();
     _nameController = TextEditingController();
-    _loadUserNames();
+    _loadInitialState();
   }
 
-  Future<void> _loadUserNames() async {
-    final names = await widget.service.fetchUserNames();
-    if (!mounted) return;
-    setState(() {
-      _userNames = names;
-    });
+  Future<void> _loadInitialState() async {
+    if (widget.service.isRemote && mounted) {
+      setState(() => _remoteStatus = _RemoteStatus.checking);
+    }
+    try {
+      final names = await widget.service.fetchUserNames();
+      if (widget.service.isRemote) {
+        await widget.service.fetchMessages();
+      }
+      if (!mounted) return;
+      setState(() {
+        _userNames = names;
+        _remoteStatus = _RemoteStatus.live;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _remoteStatus = _RemoteStatus.offline;
+      });
+    }
   }
 
   @override
@@ -95,7 +112,7 @@ class _IdentityScreenState extends State<IdentityScreen> {
       ),
     );
     _nameController.clear();
-    _loadUserNames();
+    _loadInitialState();
   }
 
   @override
@@ -117,7 +134,13 @@ class _IdentityScreenState extends State<IdentityScreen> {
       ),
       body: Column(
         children: [
-          if (!widget.service.isRemote) const SetupBanner(compact: true),
+          if (!widget.service.isRemote)
+            const SetupBanner(compact: true)
+          else
+            _RemoteStatusBanner(
+              status: _remoteStatus,
+              onRetry: _loadInitialState,
+            ),
           Expanded(
             child: LayoutBuilder(
               builder: (context, constraints) {
@@ -272,6 +295,84 @@ class _IdentityScreenState extends State<IdentityScreen> {
               ),
             ),
           ),
+        ],
+      ),
+    );
+  }
+}
+
+class _RemoteStatusBanner extends StatelessWidget {
+  const _RemoteStatusBanner({
+    required this.status,
+    required this.onRetry,
+  });
+
+  final _RemoteStatus status;
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    final (label, bgColor, borderColor, accentColor, icon) = switch (status) {
+      _RemoteStatus.checking => (
+          'Connecting to Firebase...',
+          const Color(0xFFEFF6FF),
+          const Color(0xFFBFDBFE),
+          const Color(0xFF2563EB),
+          Icons.sync_rounded,
+        ),
+      _RemoteStatus.live => (
+          'Live — connected to Firebase.',
+          const Color(0xFFECFDF5),
+          const Color(0xFFA7F3D0),
+          const Color(0xFF059669),
+          Icons.cloud_done_outlined,
+        ),
+      _RemoteStatus.offline => (
+          'Offline — unable to reach Firebase.',
+          const Color(0xFFFEF2F2),
+          const Color(0xFFFECACA),
+          const Color(0xFFDC2626),
+          Icons.cloud_off_rounded,
+        ),
+    };
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+      decoration: BoxDecoration(
+        color: bgColor,
+        border: Border(bottom: BorderSide(color: borderColor)),
+      ),
+      child: Row(
+        children: [
+          Icon(icon, color: accentColor, size: 17),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                color: accentColor,
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+          if (status == _RemoteStatus.offline)
+            TextButton(
+              onPressed: onRetry,
+              style: TextButton.styleFrom(
+                foregroundColor: accentColor,
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                minimumSize: Size.zero,
+                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              ),
+              child: const Text(
+                'Retry',
+                style: TextStyle(fontWeight: FontWeight.w700, fontSize: 12),
+              ),
+            ),
         ],
       ),
     );

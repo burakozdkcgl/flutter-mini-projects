@@ -8,8 +8,6 @@ import '../theme/app_theme.dart';
 import '../widgets/message_bubble.dart';
 import '../widgets/paw_wallpaper.dart';
 
-enum _SyncState { syncing, live, offline }
-
 /// Real-time 2-person chat screen backed by a [MessagingService].
 class ChatScreen extends StatefulWidget {
   const ChatScreen({
@@ -37,7 +35,6 @@ class _ChatScreenState extends State<ChatScreen> {
     'user1': 'Pamuk',
     'user2': 'Tarçın',
   };
-  _SyncState _syncState = _SyncState.syncing;
   bool _isSending = false;
 
   @override
@@ -47,7 +44,6 @@ class _ChatScreenState extends State<ChatScreen> {
     _messageController = TextEditingController();
     _scrollController = ScrollController();
 
-    _syncState = _SyncState.syncing;
     _startListening();
   }
 
@@ -59,18 +55,12 @@ class _ChatScreenState extends State<ChatScreen> {
         final shouldScroll = messages.length > _messages.length;
         setState(() {
           _messages = messages;
-          _syncState = _SyncState.live;
         });
         if (shouldScroll) {
           _scrollToBottom();
         }
       },
-      onError: (_) {
-        if (!mounted) return;
-        setState(() {
-          _syncState = _SyncState.offline;
-        });
-      },
+      onError: (_) {},
     );
 
     _usersSub?.cancel();
@@ -115,7 +105,6 @@ class _ChatScreenState extends State<ChatScreen> {
         if (!_messages.any((m) => m.id == sent.id)) {
           _messages = [..._messages, sent];
         }
-        _syncState = _SyncState.live;
       });
       _scrollToBottom();
     } catch (e) {
@@ -184,7 +173,6 @@ class _ChatScreenState extends State<ChatScreen> {
           ],
         ),
         actions: [
-          if (widget.service.isRemote) _SyncStatusChip(state: _syncState),
           IconButton(
             tooltip: 'Switch to ${_nameFor(otherUserId)}',
             icon: const Icon(Icons.swap_horiz_rounded),
@@ -223,53 +211,6 @@ class _ChatScreenState extends State<ChatScreen> {
             accentColor: userAccent,
             isSending: _isSending,
             onSend: _sendMessage,
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _SyncStatusChip extends StatelessWidget {
-  const _SyncStatusChip({required this.state});
-
-  final _SyncState state;
-
-  @override
-  Widget build(BuildContext context) {
-    final (label, color) = switch (state) {
-      _SyncState.live => ('Live', const Color(0xFF10B981)),
-      _SyncState.syncing => ('Syncing', const Color(0xFF3B82F6)),
-      _SyncState.offline => ('Offline', const Color(0xFFEF4444)),
-    };
-
-    return Container(
-      margin: const EdgeInsets.symmetric(vertical: 14),
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.14),
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: color.withValues(alpha: 0.4)),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Container(
-            width: 7,
-            height: 7,
-            decoration: BoxDecoration(
-              color: color,
-              shape: BoxShape.circle,
-            ),
-          ),
-          const SizedBox(width: 6),
-          Text(
-            label,
-            style: TextStyle(
-              color: color,
-              fontSize: 11.5,
-              fontWeight: FontWeight.w700,
-            ),
           ),
         ],
       ),

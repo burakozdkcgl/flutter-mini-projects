@@ -12,8 +12,9 @@ import 'package:realtime_messaging_app/services/in_memory_messaging_service.dart
 
 void main() {
   group('FirebaseConfig', () {
-    test('detects placeholder URL by default', () {
-      expect(FirebaseConfig.isPlaceholder, isTrue);
+    test('placeholderUrl is well-formed', () {
+      expect(FirebaseConfig.placeholderUrl, startsWith('https://'));
+      expect(FirebaseConfig.normalizedBaseUrl, isNot(endsWith('/')));
     });
   });
 
@@ -109,7 +110,11 @@ void main() {
     testWidgets('fits on screen in local mode and updates past message names', (
       tester,
     ) async {
-      await tester.pumpWidget(const RealtimeMessagingApp());
+      final localService = InMemoryMessagingService();
+      addTearDown(localService.dispose);
+      await tester.pumpWidget(
+        RealtimeMessagingApp(messagingService: localService),
+      );
 
       expect(find.text('Realtime Chat'), findsOneWidget);
       expect(find.text('Pamuk'), findsOneWidget);
@@ -191,6 +196,9 @@ void main() {
       await tester.pumpWidget(RealtimeMessagingApp(messagingService: service));
       await tester.pumpAndSettle();
 
+      // Status banner is shown on the home/identity screen.
+      expect(find.text('Live — connected to Firebase.'), findsOneWidget);
+
       await tester.tap(find.text('Pamuk'));
       await tester.pumpAndSettle();
 
@@ -199,7 +207,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Alperen'), findsOneWidget);
-      expect(find.text('Live'), findsOneWidget);
+      expect(find.text('Live'), findsNothing);
       expect(find.text('Zeynep'), findsOneWidget);
       expect(find.text('Hey there!'), findsOneWidget);
       expect(find.text('10:15'), findsOneWidget);
