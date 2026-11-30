@@ -17,8 +17,8 @@ class IdentityScreen extends StatefulWidget {
   final MessagingService service;
 
   static const List<ChatUser> defaultParticipants = [
-    ChatUser(id: 'user1', displayName: 'User 1'),
-    ChatUser(id: 'user2', displayName: 'User 2'),
+    ChatUser(id: 'user1', displayName: 'Pamuk'),
+    ChatUser(id: 'user2', displayName: 'Tarçın'),
   ];
 
   @override
@@ -29,8 +29,8 @@ class _IdentityScreenState extends State<IdentityScreen> {
   int _selectedIndex = 0;
   late final TextEditingController _nameController;
   Map<String, String> _userNames = const {
-    'user1': 'User 1',
-    'user2': 'User 2',
+    'user1': 'Pamuk',
+    'user2': 'Tarçın',
   };
 
   @override
@@ -90,6 +90,8 @@ class _IdentityScreenState extends State<IdentityScreen> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final selectedAccent =
+        _selectedIndex == 0 ? AppTheme.catAccent : AppTheme.dogAccent;
 
     return Scaffold(
       appBar: AppBar(
@@ -119,18 +121,18 @@ class _IdentityScreenState extends State<IdentityScreen> {
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
                           Center(
-                            child: Container(
+                            child: AnimatedContainer(
+                              duration: const Duration(milliseconds: 180),
                               width: 48,
                               height: 48,
                               decoration: BoxDecoration(
-                                color: theme.colorScheme.primary
-                                    .withValues(alpha: 0.12),
+                                color: selectedAccent.withValues(alpha: 0.16),
                                 borderRadius: BorderRadius.circular(14),
                               ),
                               child: Icon(
-                                Icons.forum_rounded,
+                                Icons.pets_rounded,
                                 size: 24,
-                                color: theme.colorScheme.primary,
+                                color: selectedAccent,
                               ),
                             ),
                           ),
@@ -144,7 +146,7 @@ class _IdentityScreenState extends State<IdentityScreen> {
                           ),
                           const SizedBox(height: 4),
                           Text(
-                            'Select a participant or set a display name to start chatting.',
+                            'Select a character or enter a display name to start chatting.',
                             textAlign: TextAlign.center,
                             style: theme.textTheme.bodySmall?.copyWith(
                               color: AppTheme.textSecondary,
@@ -167,8 +169,8 @@ class _IdentityScreenState extends State<IdentityScreen> {
                                       ),
                                     ),
                                     accentColor: i == 0
-                                        ? AppTheme.user1Accent
-                                        : AppTheme.user2Accent,
+                                        ? AppTheme.catAccent
+                                        : AppTheme.dogAccent,
                                     selected: _selectedIndex == i,
                                     onTap: () {
                                       setState(() => _selectedIndex = i);
@@ -195,12 +197,15 @@ class _IdentityScreenState extends State<IdentityScreen> {
                           FilledButton.icon(
                             onPressed: _enterChat,
                             style: FilledButton.styleFrom(
+                              backgroundColor: selectedAccent,
+                              foregroundColor:
+                                  AppTheme.foregroundOn(selectedAccent),
                               padding: const EdgeInsets.symmetric(vertical: 13),
                               shape: RoundedRectangleBorder(
                                 borderRadius: BorderRadius.circular(14),
                               ),
                             ),
-                            icon: const Icon(Icons.chat_bubble_outline_rounded),
+                            icon: const Icon(Icons.pets_rounded),
                             label: const Text(
                               'Enter Chat',
                               style: TextStyle(
@@ -259,15 +264,11 @@ class _ParticipantCard extends StatelessWidget {
         child: Column(
           children: [
             CircleAvatar(
-              radius: 19,
-              backgroundColor: accentColor,
-              foregroundColor: Colors.white,
+              radius: 20,
+              backgroundColor: accentColor.withValues(alpha: 0.16),
               child: Text(
-                user.id == 'user1' ? 'U1' : 'U2',
-                style: const TextStyle(
-                  fontWeight: FontWeight.w700,
-                  fontSize: 13,
-                ),
+                user.id == 'user1' ? '🐱' : '🐶',
+                style: const TextStyle(fontSize: 20),
               ),
             ),
             const SizedBox(height: 8),

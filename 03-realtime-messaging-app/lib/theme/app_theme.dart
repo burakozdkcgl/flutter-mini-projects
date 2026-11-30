@@ -1,26 +1,33 @@
 import 'package:flutter/material.dart';
 
-/// Material 3 light theme for the Realtime Messaging App.
+/// Warm pastel light theme for Realtime Chat (Cat & Dog theme).
 class AppTheme {
   AppTheme._();
 
-  // Brand & accent tokens
-  static const Color primarySeed = Color(0xFF2563EB);
-  static const Color user1Accent = Color(0xFF2563EB);
-  static const Color user2Accent = Color(0xFF0D9488);
+  // Brand & pet accent tokens
+  static const Color primarySeed = Color(0xFFF59E0B);
+  static const Color catAccent = Color(0xFFEAB308); // Pamuk (sunny yellow)
+  static const Color dogAccent = Color(0xFFB45309); // Tarçın (warm cinnamon)
 
-  // Light palette
-  static const Color background = Color(0xFFF4F7FB);
+  // Warm cream palette
+  static const Color background = Color(0xFFFFFBF7);
   static const Color surface = Colors.white;
-  static const Color bubbleIncoming = Color(0xFFE9EEF5);
-  static const Color border = Color(0xFFE2E8F0);
-  static const Color textPrimary = Color(0xFF0F172A);
-  static const Color textSecondary = Color(0xFF64748B);
+  static const Color bubbleIncoming = Color(0xFFF5EFEA);
+  static const Color border = Color(0xFFEDE3DC);
+  static const Color textPrimary = Color(0xFF292524);
+  static const Color textSecondary = Color(0xFF78716C);
+
+  /// Returns high-contrast foreground color (dark on light yellow, white on dark).
+  static Color foregroundOn(Color background) {
+    return ThemeData.estimateBrightnessForColor(background) == Brightness.light
+        ? textPrimary
+        : Colors.white;
+  }
 
   static ThemeData get lightTheme {
     final colorScheme = ColorScheme.fromSeed(
       seedColor: primarySeed,
-      primary: primarySeed,
+      primary: dogAccent,
       surface: surface,
       brightness: Brightness.light,
     );
@@ -41,7 +48,7 @@ class AppTheme {
         elevation: 0,
         margin: EdgeInsets.zero,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(20),
+          borderRadius: BorderRadius.circular(22),
           side: const BorderSide(color: border, width: 1),
         ),
       ),
@@ -62,7 +69,7 @@ class AppTheme {
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(24),
-          borderSide: const BorderSide(color: primarySeed, width: 1.5),
+          borderSide: const BorderSide(color: dogAccent, width: 1.5),
         ),
       ),
     );

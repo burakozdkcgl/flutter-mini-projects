@@ -15,7 +15,7 @@ class InMemoryMessagingService implements MessagingService {
           initialMessages ?? _defaultSeedMessages(),
         ),
         _userNames = Map<String, String>.from(
-          initialUserNames ?? const {'user1': 'User 1', 'user2': 'User 2'},
+          initialUserNames ?? const {'user1': 'Pamuk', 'user2': 'Tarçın'},
         );
 
   final List<ChatMessage> _messages;
@@ -32,13 +32,13 @@ class InMemoryMessagingService implements MessagingService {
       ChatMessage(
         id: 'seed-1',
         senderId: 'user2',
-        text: 'Selam! Nasılsın?',
+        text: 'Hav! Mama kabı yine boşalmış, planın ne? 🐶',
         timestamp: now.subtract(const Duration(minutes: 2)),
       ),
       ChatMessage(
         id: 'seed-2',
         senderId: 'user1',
-        text: 'İyiyim teşekkürler, senden naber?',
+        text: 'Miyav... Kapı çalınca ikimiz de şirinlik moduna geçiyoruz! 🐱',
         timestamp: now.subtract(const Duration(minutes: 1)),
       ),
     ];

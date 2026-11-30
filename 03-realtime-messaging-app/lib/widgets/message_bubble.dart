@@ -13,21 +13,25 @@ class MessageBubble extends StatelessWidget {
     required this.message,
     required this.senderName,
     required this.isMe,
+    this.outgoingColor,
   });
 
   final ChatMessage message;
   final String senderName;
   final bool isMe;
+  final Color? outgoingColor;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
 
-    final bubbleColor =
-        isMe ? theme.colorScheme.primary : AppTheme.bubbleIncoming;
-    final textColor = isMe ? Colors.white : AppTheme.textPrimary;
+    final bubbleColor = isMe
+        ? (outgoingColor ?? theme.colorScheme.primary)
+        : AppTheme.bubbleIncoming;
+    final textColor =
+        isMe ? AppTheme.foregroundOn(bubbleColor) : AppTheme.textPrimary;
     final metaColor = isMe
-        ? Colors.white.withValues(alpha: 0.82)
+        ? AppTheme.foregroundOn(bubbleColor).withValues(alpha: 0.78)
         : AppTheme.textSecondary;
 
     final borderRadius = BorderRadius.only(

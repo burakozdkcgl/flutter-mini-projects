@@ -6,6 +6,7 @@ import '../models/chat_message.dart';
 import '../services/messaging_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/message_bubble.dart';
+import '../widgets/paw_wallpaper.dart';
 
 enum _SyncState { syncing, live, offline }
 
@@ -33,8 +34,8 @@ class _ChatScreenState extends State<ChatScreen> {
   StreamSubscription<Map<String, String>>? _usersSub;
   List<ChatMessage> _messages = const [];
   Map<String, String> _userNames = const {
-    'user1': 'User 1',
-    'user2': 'User 2',
+    'user1': 'Pamuk',
+    'user2': 'Tarçın',
   };
   _SyncState _syncState = _SyncState.syncing;
   bool _isSending = false;
@@ -95,7 +96,7 @@ class _ChatScreenState extends State<ChatScreen> {
   String _nameFor(String userId) {
     final stored = _userNames[userId];
     if (stored != null && stored.isNotEmpty) return stored;
-    return userId == 'user1' ? 'User 1' : 'User 2';
+    return userId == 'user1' ? 'Pamuk' : 'Tarçın';
   }
 
   Future<void> _sendMessage() async {
@@ -152,7 +153,7 @@ class _ChatScreenState extends State<ChatScreen> {
   @override
   Widget build(BuildContext context) {
     final userAccent =
-        _currentUserId == 'user1' ? AppTheme.user1Accent : AppTheme.user2Accent;
+        _currentUserId == 'user1' ? AppTheme.catAccent : AppTheme.dogAccent;
     final activeName = _nameFor(_currentUserId);
     final otherUserId = _currentUserId == 'user1' ? 'user2' : 'user1';
 
@@ -163,14 +164,10 @@ class _ChatScreenState extends State<ChatScreen> {
           children: [
             CircleAvatar(
               radius: 17,
-              backgroundColor: userAccent,
-              foregroundColor: Colors.white,
+              backgroundColor: userAccent.withValues(alpha: 0.16),
               child: Text(
-                _currentUserId == 'user1' ? 'U1' : 'U2',
-                style: const TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w700,
-                ),
+                _currentUserId == 'user1' ? '🐱' : '🐶',
+                style: const TextStyle(fontSize: 18),
               ),
             ),
             const SizedBox(width: 10),
@@ -199,27 +196,31 @@ class _ChatScreenState extends State<ChatScreen> {
       body: Column(
         children: [
           Expanded(
-            child: _messages.isEmpty
-                ? const _EmptyChatState()
-                : ListView.builder(
-                    controller: _scrollController,
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 14,
-                      vertical: 12,
+            child: PawWallpaper(
+              child: _messages.isEmpty
+                  ? const _EmptyChatState()
+                  : ListView.builder(
+                      controller: _scrollController,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 12,
+                      ),
+                      itemCount: _messages.length,
+                      itemBuilder: (context, index) {
+                        final msg = _messages[index];
+                        return MessageBubble(
+                          message: msg,
+                          senderName: _nameFor(msg.senderId),
+                          isMe: msg.senderId == _currentUserId,
+                          outgoingColor: userAccent,
+                        );
+                      },
                     ),
-                    itemCount: _messages.length,
-                    itemBuilder: (context, index) {
-                      final msg = _messages[index];
-                      return MessageBubble(
-                        message: msg,
-                        senderName: _nameFor(msg.senderId),
-                        isMe: msg.senderId == _currentUserId,
-                      );
-                    },
-                  ),
+            ),
           ),
           _MessageInputBar(
             controller: _messageController,
+            accentColor: userAccent,
             isSending: _isSending,
             onSend: _sendMessage,
           ),
@@ -319,11 +320,13 @@ class _EmptyChatState extends StatelessWidget {
 class _MessageInputBar extends StatelessWidget {
   const _MessageInputBar({
     required this.controller,
+    required this.accentColor,
     required this.isSending,
     required this.onSend,
   });
 
   final TextEditingController controller;
+  final Color accentColor;
   final bool isSending;
   final VoidCallback onSend;
 
@@ -358,6 +361,8 @@ class _MessageInputBar extends StatelessWidget {
               FilledButton(
                 onPressed: isSending ? null : onSend,
                 style: FilledButton.styleFrom(
+                  backgroundColor: accentColor,
+                  foregroundColor: AppTheme.foregroundOn(accentColor),
                   padding: const EdgeInsets.symmetric(
                     horizontal: 18,
                     vertical: 14,
@@ -367,12 +372,12 @@ class _MessageInputBar extends StatelessWidget {
                   ),
                 ),
                 child: isSending
-                    ? const SizedBox(
+                    ? SizedBox(
                         width: 18,
                         height: 18,
                         child: CircularProgressIndicator(
                           strokeWidth: 2,
-                          color: Colors.white,
+                          color: AppTheme.foregroundOn(accentColor),
                         ),
                       )
                     : const Row(

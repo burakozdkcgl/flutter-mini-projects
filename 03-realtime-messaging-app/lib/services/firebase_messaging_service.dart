@@ -166,7 +166,7 @@ class FirebaseMessagingService implements MessagingService {
   @override
   Future<Map<String, String>> fetchUserNames() async {
     if (!_isConfigured) {
-      return const {'user1': 'User 1', 'user2': 'User 2'};
+      return const {'user1': 'Pamuk', 'user2': 'Tarçın'};
     }
 
     try {
@@ -174,20 +174,20 @@ class FirebaseMessagingService implements MessagingService {
           await _client.get(_usersUri).timeout(const Duration(seconds: 8));
 
       if (response.statusCode < 200 || response.statusCode >= 300) {
-        return const {'user1': 'User 1', 'user2': 'User 2'};
+        return const {'user1': 'Pamuk', 'user2': 'Tarçın'};
       }
 
       final body = response.body.trim();
       if (body.isEmpty || body == 'null') {
-        return const {'user1': 'User 1', 'user2': 'User 2'};
+        return const {'user1': 'Pamuk', 'user2': 'Tarçın'};
       }
 
       final decoded = jsonDecode(body);
       if (decoded is! Map<String, dynamic>) {
-        return const {'user1': 'User 1', 'user2': 'User 2'};
+        return const {'user1': 'Pamuk', 'user2': 'Tarçın'};
       }
 
-      final result = <String, String>{'user1': 'User 1', 'user2': 'User 2'};
+      final result = <String, String>{'user1': 'Pamuk', 'user2': 'Tarçın'};
       for (final entry in decoded.entries) {
         if (entry.value is String && (entry.value as String).trim().isNotEmpty) {
           result[entry.key] = (entry.value as String).trim();
@@ -195,7 +195,7 @@ class FirebaseMessagingService implements MessagingService {
       }
       return result;
     } catch (_) {
-      return const {'user1': 'User 1', 'user2': 'User 2'};
+      return const {'user1': 'Pamuk', 'user2': 'Tarçın'};
     }
   }
 

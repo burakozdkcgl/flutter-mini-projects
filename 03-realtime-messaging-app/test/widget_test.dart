@@ -111,20 +111,18 @@ void main() {
     ) async {
       await tester.pumpWidget(const RealtimeMessagingApp());
 
+      expect(find.text('Realtime Chat'), findsOneWidget);
       expect(find.text('Choose Your Identity'), findsOneWidget);
-      expect(find.text('User 1'), findsOneWidget);
-      expect(find.text('User 2'), findsOneWidget);
+      expect(find.text('Pamuk'), findsOneWidget);
+      expect(find.text('Tarçın'), findsOneWidget);
       expect(find.textContaining('Local demo mode'), findsOneWidget);
-      expect(find.byIcon(Icons.dark_mode_rounded), findsNothing);
 
-      // Set custom display name for User 1 and tap Enter Chat directly (no scroll needed).
       await tester.enterText(find.byType(TextField), 'Alperen');
       await tester.tap(find.text('Enter Chat'));
       await tester.pumpAndSettle();
 
       expect(find.text('Local'), findsNothing);
       expect(find.textContaining('Local demo mode'), findsNothing);
-      // Both the AppBar and the seeded User 1 message should now show 'Alperen'!
       expect(find.text('Alperen'), findsNWidgets(2));
 
       await tester.enterText(find.byType(TextField), 'Yerel test mesajı');
@@ -144,7 +142,7 @@ void main() {
         },
       };
       final storedUsers = <String, dynamic>{
-        'user1': 'User 1',
+        'user1': 'Pamuk',
         'user2': 'Zeynep',
       };
 
