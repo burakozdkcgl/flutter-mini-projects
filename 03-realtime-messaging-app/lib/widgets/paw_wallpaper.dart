@@ -6,9 +6,14 @@ import '../theme/app_theme.dart';
 
 /// Subtle tiled paw-print wallpaper for the chat background.
 class PawWallpaper extends StatelessWidget {
-  const PawWallpaper({super.key, required this.child});
+  const PawWallpaper({
+    super.key,
+    required this.child,
+    this.pawColor,
+  });
 
   final Widget child;
+  final Color? pawColor;
 
   @override
   Widget build(BuildContext context) {
@@ -16,7 +21,9 @@ class PawWallpaper extends StatelessWidget {
       children: [
         Positioned.fill(
           child: CustomPaint(
-            painter: _PawPatternPainter(),
+            painter: _PawPatternPainter(
+              pawColor: pawColor ?? AppTheme.dogAccent.withValues(alpha: 0.06),
+            ),
           ),
         ),
         child,
@@ -26,10 +33,14 @@ class PawWallpaper extends StatelessWidget {
 }
 
 class _PawPatternPainter extends CustomPainter {
+  const _PawPatternPainter({required this.pawColor});
+
+  final Color pawColor;
+
   @override
   void paint(Canvas canvas, Size size) {
     final paint = Paint()
-      ..color = AppTheme.dogAccent.withValues(alpha: 0.06)
+      ..color = pawColor
       ..style = PaintingStyle.fill;
 
     const stepX = 76.0;
@@ -79,5 +90,6 @@ class _PawPatternPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+  bool shouldRepaint(covariant _PawPatternPainter oldDelegate) =>
+      oldDelegate.pawColor != pawColor;
 }

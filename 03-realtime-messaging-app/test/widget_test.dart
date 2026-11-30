@@ -112,10 +112,26 @@ void main() {
       await tester.pumpWidget(const RealtimeMessagingApp());
 
       expect(find.text('Realtime Chat'), findsOneWidget);
-      expect(find.text('Choose Your Identity'), findsOneWidget);
       expect(find.text('Pamuk'), findsOneWidget);
       expect(find.text('Tarçın'), findsOneWidget);
       expect(find.textContaining('Local demo mode'), findsOneWidget);
+
+      // Initially neither character is selected.
+      expect(find.text('Select Pamuk or Tarçın above'), findsOneWidget);
+
+      // Tap Tarçın to select, then tap Tarçın again to deselect.
+      await tester.tap(find.text('Tarçın'));
+      await tester.pumpAndSettle();
+      expect(find.text('Current: Tarçın'), findsOneWidget);
+
+      await tester.tap(find.text('Tarçın'));
+      await tester.pumpAndSettle();
+      expect(find.text('Select Pamuk or Tarçın above'), findsOneWidget);
+
+      // Select Pamuk to enter chat.
+      await tester.tap(find.text('Pamuk'));
+      await tester.pumpAndSettle();
+      expect(find.text('Current: Pamuk'), findsOneWidget);
 
       await tester.enterText(find.byType(TextField), 'Alperen');
       await tester.tap(find.text('Enter Chat'));
@@ -173,6 +189,9 @@ void main() {
       );
 
       await tester.pumpWidget(RealtimeMessagingApp(messagingService: service));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Pamuk'));
       await tester.pumpAndSettle();
 
       await tester.enterText(find.byType(TextField), 'Alperen');

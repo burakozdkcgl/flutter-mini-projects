@@ -3,11 +3,12 @@ import 'package:flutter/material.dart';
 import '../models/chat_message.dart';
 import '../services/messaging_service.dart';
 import '../theme/app_theme.dart';
+import '../widgets/paw_wallpaper.dart';
 import '../widgets/setup_banner.dart';
 import 'chat_screen.dart';
 
-/// Entry screen where the user picks a chat participant (User 1 or User 2)
-/// and optionally customizes their display name before entering the chat.
+/// Entry screen with a diagonal split character selector (Pamuk top-left,
+/// Tarçın bottom-right) and a bottom dock for display name + Enter Chat.
 class IdentityScreen extends StatefulWidget {
   const IdentityScreen({
     super.key,
@@ -26,7 +27,7 @@ class IdentityScreen extends StatefulWidget {
 }
 
 class _IdentityScreenState extends State<IdentityScreen> {
-  int _selectedIndex = 0;
+  int? _selectedIndex;
   late final TextEditingController _nameController;
   Map<String, String> _userNames = const {
     'user1': 'Pamuk',
@@ -54,22 +55,32 @@ class _IdentityScreenState extends State<IdentityScreen> {
     super.dispose();
   }
 
-  ChatUser get _selectedBaseUser =>
-      IdentityScreen.defaultParticipants[_selectedIndex];
+  ChatUser? get _selectedBaseUser => _selectedIndex == null
+      ? null
+      : IdentityScreen.defaultParticipants[_selectedIndex!];
 
   String _currentNameFor(ChatUser user) =>
       _userNames[user.id] ?? user.displayName;
 
+  void _toggleSelection(int index) {
+    setState(() {
+      _selectedIndex = _selectedIndex == index ? null : index;
+    });
+  }
+
   Future<void> _enterChat() async {
+    final selected = _selectedBaseUser;
+    if (selected == null) return;
+
     final customName = _nameController.text.trim();
     final chosenName =
-        customName.isEmpty ? _currentNameFor(_selectedBaseUser) : customName;
+        customName.isEmpty ? _currentNameFor(selected) : customName;
 
     if (customName.isNotEmpty) {
-      await widget.service.updateUserName(_selectedBaseUser.id, chosenName);
+      await widget.service.updateUserName(selected.id, chosenName);
       if (mounted) {
         setState(() {
-          _userNames = {..._userNames, _selectedBaseUser.id: chosenName};
+          _userNames = {..._userNames, selected.id: chosenName};
         });
       }
     }
@@ -79,7 +90,7 @@ class _IdentityScreenState extends State<IdentityScreen> {
       MaterialPageRoute<void>(
         builder: (_) => ChatScreen(
           service: widget.service,
-          initialUserId: _selectedBaseUser.id,
+          initialUserId: selected.id,
         ),
       ),
     );
@@ -89,9 +100,13 @@ class _IdentityScreenState extends State<IdentityScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final selectedAccent =
-        _selectedIndex == 0 ? AppTheme.catAccent : AppTheme.dogAccent;
+    final selectedAccent = switch (_selectedIndex) {
+      0 => AppTheme.catAccent,
+      1 => AppTheme.dogAccent,
+      _ => AppTheme.textSecondary,
+    };
+    final pamukName = _currentNameFor(IdentityScreen.defaultParticipants[0]);
+    final tarcinName = _currentNameFor(IdentityScreen.defaultParticipants[1]);
 
     return Scaffold(
       appBar: AppBar(
@@ -100,187 +115,289 @@ class _IdentityScreenState extends State<IdentityScreen> {
           style: TextStyle(fontWeight: FontWeight.w700),
         ),
       ),
-      body: SafeArea(
-        child: Center(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 440),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  if (!widget.service.isRemote) ...[
-                    const SetupBanner(),
-                    const SizedBox(height: 12),
-                  ],
-                  Card(
-                    child: Padding(
-                      padding: const EdgeInsets.all(20),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          Center(
-                            child: AnimatedContainer(
-                              duration: const Duration(milliseconds: 180),
-                              width: 48,
-                              height: 48,
-                              decoration: BoxDecoration(
-                                color: selectedAccent.withValues(alpha: 0.16),
-                                borderRadius: BorderRadius.circular(14),
-                              ),
-                              child: Icon(
-                                Icons.pets_rounded,
-                                size: 24,
-                                color: selectedAccent,
-                              ),
+      body: Column(
+        children: [
+          if (!widget.service.isRemote) const SetupBanner(compact: true),
+          Expanded(
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                final w = constraints.maxWidth;
+                final h = constraints.maxHeight;
+
+                return GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTapUp: (details) {
+                    final pos = details.localPosition;
+                    final isTopLeft = (pos.dx / w) + (pos.dy / h) < 1.0;
+                    _toggleSelection(isTopLeft ? 0 : 1);
+                  },
+                  child: Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      // Top-left half: Pamuk (Cat)
+                      ClipPath(
+                        clipper: const _DiagonalClipper(topLeft: true),
+                        child: AnimatedContainer(
+                          duration: const Duration(milliseconds: 220),
+                          color: _selectedIndex == 0
+                              ? const Color(0xFFFEF08A)
+                              : _selectedIndex == 1
+                                  ? const Color(0xFFFEFCE8)
+                                  : const Color(0xFFFEF9C3),
+                          child: PawWallpaper(
+                            pawColor: AppTheme.catAccent.withValues(
+                              alpha: _selectedIndex == 1 ? 0.08 : 0.16,
                             ),
+                            child: const SizedBox.expand(),
                           ),
-                          const SizedBox(height: 12),
-                          Text(
-                            'Choose Your Identity',
-                            textAlign: TextAlign.center,
-                            style: theme.textTheme.titleLarge?.copyWith(
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                          const SizedBox(height: 4),
-                          Text(
-                            'Select a character or enter a display name to start chatting.',
-                            textAlign: TextAlign.center,
-                            style: theme.textTheme.bodySmall?.copyWith(
-                              color: AppTheme.textSecondary,
-                              height: 1.35,
-                            ),
-                          ),
-                          const SizedBox(height: 16),
-                          Row(
-                            children: [
-                              for (var i = 0;
-                                  i < IdentityScreen.defaultParticipants.length;
-                                  i++) ...[
-                                if (i > 0) const SizedBox(width: 12),
-                                Expanded(
-                                  child: _ParticipantCard(
-                                    user: IdentityScreen.defaultParticipants[i]
-                                        .copyWith(
-                                      displayName: _currentNameFor(
-                                        IdentityScreen.defaultParticipants[i],
-                                      ),
-                                    ),
-                                    accentColor: i == 0
-                                        ? AppTheme.catAccent
-                                        : AppTheme.dogAccent,
-                                    selected: _selectedIndex == i,
-                                    onTap: () {
-                                      setState(() => _selectedIndex = i);
-                                    },
-                                  ),
-                                ),
-                              ],
-                            ],
-                          ),
-                          const SizedBox(height: 16),
-                          TextField(
-                            controller: _nameController,
-                            textInputAction: TextInputAction.done,
-                            onSubmitted: (_) => _enterChat(),
-                            decoration: InputDecoration(
-                              labelText: 'Display Name (optional)',
-                              hintText:
-                                  'Current: ${_currentNameFor(_selectedBaseUser)}',
-                              prefixIcon:
-                                  const Icon(Icons.badge_outlined, size: 20),
-                            ),
-                          ),
-                          const SizedBox(height: 16),
-                          FilledButton.icon(
-                            onPressed: _enterChat,
-                            style: FilledButton.styleFrom(
-                              backgroundColor: selectedAccent,
-                              foregroundColor:
-                                  AppTheme.foregroundOn(selectedAccent),
-                              padding: const EdgeInsets.symmetric(vertical: 13),
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(14),
-                              ),
-                            ),
-                            icon: const Icon(Icons.pets_rounded),
-                            label: const Text(
-                              'Enter Chat',
-                              style: TextStyle(
-                                fontSize: 15,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                          ),
-                        ],
+                        ),
                       ),
+                      // Bottom-right half: Tarçın (Dog)
+                      ClipPath(
+                        clipper: const _DiagonalClipper(topLeft: false),
+                        child: AnimatedContainer(
+                          duration: const Duration(milliseconds: 220),
+                          color: _selectedIndex == 1
+                              ? const Color(0xFFFED7AA)
+                              : _selectedIndex == 0
+                                  ? const Color(0xFFFFF7ED)
+                                  : const Color(0xFFFFEDD5),
+                          child: PawWallpaper(
+                            pawColor: AppTheme.dogAccent.withValues(
+                              alpha: _selectedIndex == 0 ? 0.07 : 0.14,
+                            ),
+                            child: const SizedBox.expand(),
+                          ),
+                        ),
+                      ),
+                      // Crisp diagonal divider line
+                      CustomPaint(
+                        painter: const _DiagonalDividerPainter(),
+                        child: const SizedBox.expand(),
+                      ),
+                      // Pamuk in top-left quadrant (no white frame)
+                      Align(
+                        alignment: const Alignment(-0.52, -0.45),
+                        child: _CharacterSpotlight(
+                          emoji: '🐱',
+                          name: pamukName,
+                          accentColor: AppTheme.catAccent,
+                          selected: _selectedIndex == 0,
+                          dimmed: _selectedIndex == 1,
+                          onTap: () => _toggleSelection(0),
+                        ),
+                      ),
+                      // Tarçın in bottom-right quadrant (no white frame)
+                      Align(
+                        alignment: const Alignment(0.52, 0.45),
+                        child: _CharacterSpotlight(
+                          emoji: '🐶',
+                          name: tarcinName,
+                          accentColor: AppTheme.dogAccent,
+                          selected: _selectedIndex == 1,
+                          dimmed: _selectedIndex == 0,
+                          onTap: () => _toggleSelection(1),
+                        ),
+                      ),
+                    ],
+                  ),
+                );
+              },
+            ),
+          ),
+          // Bottom dock: Display name + Enter Chat button
+          Container(
+            decoration: BoxDecoration(
+              color: AppTheme.surface,
+              border: const Border(top: BorderSide(color: AppTheme.border)),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.04),
+                  blurRadius: 12,
+                  offset: const Offset(0, -4),
+                ),
+              ],
+            ),
+            child: SafeArea(
+              top: false,
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 480),
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(18, 14, 18, 14),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        TextField(
+                          controller: _nameController,
+                          enabled: _selectedBaseUser != null,
+                          textInputAction: TextInputAction.done,
+                          onSubmitted: (_) => _enterChat(),
+                          decoration: InputDecoration(
+                            labelText: 'Display Name (optional)',
+                            hintText: _selectedBaseUser == null
+                                ? 'Select Pamuk or Tarçın above'
+                                : 'Current: ${_currentNameFor(_selectedBaseUser!)}',
+                            prefixIcon:
+                                const Icon(Icons.badge_outlined, size: 20),
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                        FilledButton.icon(
+                          onPressed:
+                              _selectedBaseUser == null ? null : _enterChat,
+                          style: FilledButton.styleFrom(
+                            backgroundColor: selectedAccent,
+                            foregroundColor:
+                                AppTheme.foregroundOn(selectedAccent),
+                            padding: const EdgeInsets.symmetric(vertical: 14),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(14),
+                            ),
+                          ),
+                          icon: const Icon(Icons.pets_rounded),
+                          label: const Text(
+                            'Enter Chat',
+                            style: TextStyle(
+                              fontSize: 15,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
                   ),
-                ],
+                ),
               ),
             ),
           ),
-        ),
+        ],
       ),
     );
   }
 }
 
-class _ParticipantCard extends StatelessWidget {
-  const _ParticipantCard({
-    required this.user,
+class _DiagonalClipper extends CustomClipper<Path> {
+  const _DiagonalClipper({required this.topLeft});
+
+  final bool topLeft;
+
+  @override
+  Path getClip(Size size) {
+    final path = Path();
+    if (topLeft) {
+      path
+        ..moveTo(0, 0)
+        ..lineTo(size.width, 0)
+        ..lineTo(0, size.height)
+        ..close();
+    } else {
+      path
+        ..moveTo(size.width, 0)
+        ..lineTo(size.width, size.height)
+        ..lineTo(0, size.height)
+        ..close();
+    }
+    return path;
+  }
+
+  @override
+  bool shouldReclip(covariant _DiagonalClipper oldClipper) =>
+      oldClipper.topLeft != topLeft;
+}
+
+class _DiagonalDividerPainter extends CustomPainter {
+  const _DiagonalDividerPainter();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = Colors.white.withValues(alpha: 0.9)
+      ..strokeWidth = 2.5
+      ..style = PaintingStyle.stroke;
+
+    canvas.drawLine(
+      Offset(size.width, 0),
+      Offset(0, size.height),
+      paint,
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+}
+
+class _CharacterSpotlight extends StatelessWidget {
+  const _CharacterSpotlight({
+    required this.emoji,
+    required this.name,
     required this.accentColor,
     required this.selected,
+    required this.dimmed,
     required this.onTap,
   });
 
-  final ChatUser user;
+  final String emoji;
+  final String name;
   final Color accentColor;
   final bool selected;
+  final bool dimmed;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-
-    return InkWell(
+    return GestureDetector(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(14),
-      child: AnimatedContainer(
+      child: AnimatedOpacity(
+        opacity: dimmed ? 0.5 : 1.0,
         duration: const Duration(milliseconds: 180),
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
-        decoration: BoxDecoration(
-          color: selected
-              ? accentColor.withValues(alpha: 0.08)
-              : Colors.transparent,
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(
-            color: selected ? accentColor : AppTheme.border,
-            width: selected ? 2 : 1,
+        child: AnimatedScale(
+          scale: selected ? 1.1 : 0.96,
+          duration: const Duration(milliseconds: 180),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              AnimatedContainer(
+                duration: const Duration(milliseconds: 180),
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: selected
+                      ? accentColor.withValues(alpha: 0.22)
+                      : accentColor.withValues(alpha: 0.10),
+                  border: selected
+                      ? Border.all(color: accentColor, width: 3)
+                      : null,
+                ),
+                child: Text(
+                  emoji,
+                  style: const TextStyle(fontSize: 64, height: 1.05),
+                ),
+              ),
+              const SizedBox(height: 10),
+              Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 14, vertical: 5),
+                decoration: BoxDecoration(
+                  color: selected
+                      ? accentColor
+                      : Colors.white.withValues(alpha: 0.72),
+                  borderRadius: BorderRadius.circular(20),
+                ),
+                child: Text(
+                  name,
+                  style: TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w700,
+                    color: selected
+                        ? AppTheme.foregroundOn(accentColor)
+                        : AppTheme.textPrimary,
+                  ),
+                ),
+              ),
+            ],
           ),
-        ),
-        child: Column(
-          children: [
-            CircleAvatar(
-              radius: 20,
-              backgroundColor: accentColor.withValues(alpha: 0.16),
-              child: Text(
-                user.id == 'user1' ? '🐱' : '🐶',
-                style: const TextStyle(fontSize: 20),
-              ),
-            ),
-            const SizedBox(height: 8),
-            Text(
-              user.displayName,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: theme.textTheme.titleSmall?.copyWith(
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-          ],
         ),
       ),
     );
