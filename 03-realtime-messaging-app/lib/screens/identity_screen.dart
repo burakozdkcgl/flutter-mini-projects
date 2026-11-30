@@ -17,8 +17,8 @@ class IdentityScreen extends StatefulWidget {
   final MessagingService service;
 
   static const List<ChatUser> defaultParticipants = [
-    ChatUser(id: 'user1', displayName: 'User 1', roleLabel: 'Participant 1'),
-    ChatUser(id: 'user2', displayName: 'User 2', roleLabel: 'Participant 2'),
+    ChatUser(id: 'user1', displayName: 'User 1'),
+    ChatUser(id: 'user2', displayName: 'User 2'),
   ];
 
   @override
@@ -277,14 +277,6 @@ class _ParticipantCard extends StatelessWidget {
               overflow: TextOverflow.ellipsis,
               style: theme.textTheme.titleSmall?.copyWith(
                 fontWeight: FontWeight.w700,
-              ),
-            ),
-            const SizedBox(height: 2),
-            Text(
-              user.roleLabel,
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: AppTheme.textSecondary,
-                fontSize: 11.5,
               ),
             ),
           ],

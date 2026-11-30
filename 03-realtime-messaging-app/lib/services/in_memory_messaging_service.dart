@@ -32,13 +32,13 @@ class InMemoryMessagingService implements MessagingService {
       ChatMessage(
         id: 'seed-1',
         senderId: 'user2',
-        text: 'Selam! Uygulama şu an yerel demo modunda çalışıyor.',
+        text: 'Selam! Nasılsın?',
         timestamp: now.subtract(const Duration(minutes: 2)),
       ),
       ChatMessage(
         id: 'seed-2',
         senderId: 'user1',
-        text: 'Harika! Sağ üstten kullanıcı değiştirip iki taraflı test edebiliriz.',
+        text: 'İyiyim teşekkürler, senden naber?',
         timestamp: now.subtract(const Duration(minutes: 1)),
       ),
     ];

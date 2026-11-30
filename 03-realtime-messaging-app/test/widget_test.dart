@@ -122,7 +122,8 @@ void main() {
       await tester.tap(find.text('Enter Chat'));
       await tester.pumpAndSettle();
 
-      expect(find.text('Local'), findsOneWidget);
+      expect(find.text('Local'), findsNothing);
+      expect(find.textContaining('Local demo mode'), findsNothing);
       // Both the AppBar and the seeded User 1 message should now show 'Alperen'!
       expect(find.text('Alperen'), findsNWidgets(2));
 

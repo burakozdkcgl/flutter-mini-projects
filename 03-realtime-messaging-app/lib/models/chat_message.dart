@@ -3,18 +3,15 @@ class ChatUser {
   const ChatUser({
     required this.id,
     required this.displayName,
-    required this.roleLabel,
   });
 
   final String id;
   final String displayName;
-  final String roleLabel;
 
   ChatUser copyWith({String? displayName}) {
     return ChatUser(
       id: id,
       displayName: displayName ?? this.displayName,
-      roleLabel: roleLabel,
     );
   }
 }

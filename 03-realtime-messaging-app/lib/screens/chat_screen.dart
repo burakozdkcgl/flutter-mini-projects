@@ -6,9 +6,8 @@ import '../models/chat_message.dart';
 import '../services/messaging_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/message_bubble.dart';
-import '../widgets/setup_banner.dart';
 
-enum _SyncState { syncing, live, local, offline }
+enum _SyncState { syncing, live, offline }
 
 /// Real-time 2-person chat screen backed by a [MessagingService].
 class ChatScreen extends StatefulWidget {
@@ -47,8 +46,7 @@ class _ChatScreenState extends State<ChatScreen> {
     _messageController = TextEditingController();
     _scrollController = ScrollController();
 
-    _syncState =
-        widget.service.isRemote ? _SyncState.syncing : _SyncState.local;
+    _syncState = _SyncState.syncing;
     _startListening();
   }
 
@@ -60,8 +58,7 @@ class _ChatScreenState extends State<ChatScreen> {
         final shouldScroll = messages.length > _messages.length;
         setState(() {
           _messages = messages;
-          _syncState =
-              widget.service.isRemote ? _SyncState.live : _SyncState.local;
+          _syncState = _SyncState.live;
         });
         if (shouldScroll) {
           _scrollToBottom();
@@ -117,8 +114,7 @@ class _ChatScreenState extends State<ChatScreen> {
         if (!_messages.any((m) => m.id == sent.id)) {
           _messages = [..._messages, sent];
         }
-        _syncState =
-            widget.service.isRemote ? _SyncState.live : _SyncState.local;
+        _syncState = _SyncState.live;
       });
       _scrollToBottom();
     } catch (e) {
@@ -158,8 +154,6 @@ class _ChatScreenState extends State<ChatScreen> {
     final userAccent =
         _currentUserId == 'user1' ? AppTheme.user1Accent : AppTheme.user2Accent;
     final activeName = _nameFor(_currentUserId);
-    final roleLabel =
-        _currentUserId == 'user1' ? 'Participant 1' : 'Participant 2';
     final otherUserId = _currentUserId == 'user1' ? 'user2' : 'user1';
 
     return Scaffold(
@@ -181,76 +175,32 @@ class _ChatScreenState extends State<ChatScreen> {
             ),
             const SizedBox(width: 10),
             Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    activeName,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                  Text(
-                    roleLabel,
-                    style: const TextStyle(
-                      fontSize: 11.5,
-                      color: AppTheme.textSecondary,
-                    ),
-                  ),
-                ],
+              child: Text(
+                activeName,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w700,
+                ),
               ),
             ),
           ],
         ),
         actions: [
-          _SyncStatusChip(state: _syncState),
-          PopupMenuButton<String>(
-            tooltip: 'Switch user',
+          if (widget.service.isRemote) _SyncStatusChip(state: _syncState),
+          IconButton(
+            tooltip: 'Switch to ${_nameFor(otherUserId)}',
             icon: const Icon(Icons.swap_horiz_rounded),
-            onSelected: (value) {
-              if (value == 'swap') {
-                _quickSwitchUser();
-              } else if (value == 'identity') {
-                Navigator.of(context).pop();
-              }
-            },
-            itemBuilder: (context) {
-              return [
-                PopupMenuItem(
-                  value: 'swap',
-                  child: Row(
-                    children: [
-                      const Icon(Icons.switch_account_rounded, size: 19),
-                      const SizedBox(width: 10),
-                      Text('Switch to ${_nameFor(otherUserId)}'),
-                    ],
-                  ),
-                ),
-                const PopupMenuItem(
-                  value: 'identity',
-                  child: Row(
-                    children: [
-                      Icon(Icons.edit_rounded, size: 19),
-                      SizedBox(width: 10),
-                      Text('Change Name / Identity'),
-                    ],
-                  ),
-                ),
-              ];
-            },
+            onPressed: _quickSwitchUser,
           ),
           const SizedBox(width: 4),
         ],
       ),
       body: Column(
         children: [
-          if (!widget.service.isRemote) const SetupBanner(compact: true),
           Expanded(
             child: _messages.isEmpty
-                ? _EmptyChatState(isRemote: widget.service.isRemote)
+                ? const _EmptyChatState()
                 : ListView.builder(
                     controller: _scrollController,
                     padding: const EdgeInsets.symmetric(
@@ -289,7 +239,6 @@ class _SyncStatusChip extends StatelessWidget {
     final (label, color) = switch (state) {
       _SyncState.live => ('Live', const Color(0xFF10B981)),
       _SyncState.syncing => ('Syncing', const Color(0xFF3B82F6)),
-      _SyncState.local => ('Local', const Color(0xFFF59E0B)),
       _SyncState.offline => ('Offline', const Color(0xFFEF4444)),
     };
 
@@ -328,9 +277,7 @@ class _SyncStatusChip extends StatelessWidget {
 }
 
 class _EmptyChatState extends StatelessWidget {
-  const _EmptyChatState({required this.isRemote});
-
-  final bool isRemote;
+  const _EmptyChatState();
 
   @override
   Widget build(BuildContext context) {
@@ -356,9 +303,7 @@ class _EmptyChatState extends StatelessWidget {
             ),
             const SizedBox(height: 6),
             Text(
-              isRemote
-                  ? 'Send a message below to start the conversation.'
-                  : 'Send a message below or switch users to test locally.',
+              'Send a message below to start the conversation.',
               textAlign: TextAlign.center,
               style: theme.textTheme.bodyMedium?.copyWith(
                 color: AppTheme.textSecondary,
