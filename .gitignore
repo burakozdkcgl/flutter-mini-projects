@@ -112,3 +112,8 @@ docs/report-source-codes/*-blx.bib
 docs/report-source-codes/student-infom.tex
 student-infom.tex
 
+# Local SQLite database files / exports
+*.db
+*.sqlite
+*.sqlite3
+
