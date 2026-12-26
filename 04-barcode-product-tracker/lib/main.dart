@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import 'providers/product_provider.dart';
 import 'screens/home_screen.dart';
+import 'theme/app_theme.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -17,12 +18,9 @@ class BarcodeProductTrackerApp extends StatelessWidget {
     return ChangeNotifierProvider(
       create: (_) => ProductProvider()..loadProducts(),
       child: MaterialApp(
-        title: 'Barcode Product Tracker',
+        title: 'Market Shelf & Barcode Tracker',
         debugShowCheckedModeBanner: false,
-        theme: ThemeData(
-          colorSchemeSeed: Colors.indigo,
-          useMaterial3: true,
-        ),
+        theme: AppTheme.lightTheme,
         home: const HomeScreen(),
       ),
     );

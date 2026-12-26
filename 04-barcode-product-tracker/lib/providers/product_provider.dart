@@ -3,7 +3,7 @@ import 'package:flutter/foundation.dart';
 import '../data/product_database.dart';
 import '../models/product.dart';
 
-/// Manages product state and coordinates CRUD operations with [ProductDatabase].
+/// Manages product state and SQLite CRUD operations.
 class ProductProvider extends ChangeNotifier {
   final ProductDatabase _db;
 
@@ -19,6 +19,39 @@ class ProductProvider extends ChangeNotifier {
   bool get isLoading => _isLoading;
   String? get highlightedBarcode => _highlightedBarcode;
   String? get lastSearchQuery => _lastSearchQuery;
+
+  /// Distinct sorted category names present in the database.
+  List<String> get categories {
+    final unique = _products.map((p) => p.category).toSet().toList()..sort();
+    return unique;
+  }
+
+  /// Returns all products, placing any matched barcode first.
+  List<Product> get sortedProducts {
+    final list = List<Product>.from(_products);
+    if (_highlightedBarcode != null) {
+      list.sort((a, b) {
+        if (a.barcodeNo == _highlightedBarcode) return -1;
+        if (b.barcodeNo == _highlightedBarcode) return 1;
+        return 0;
+      });
+    }
+    return list;
+  }
+
+  /// Returns products belonging to [category].
+  List<Product> productsForCategory(String category) {
+    return _products.where((p) => p.category == category).toList();
+  }
+
+  int get totalStockCount => _products.fold<int>(
+        0,
+        (sum, p) => sum + (p.stockInfo ?? 0),
+      );
+
+  int get lowStockCount => _products
+      .where((p) => p.stockInfo != null && p.stockInfo! <= 5)
+      .length;
 
   /// Loads all products from SQLite.
   Future<void> loadProducts() async {
@@ -70,6 +103,15 @@ class ProductProvider extends ChangeNotifier {
     await _db.updateProduct(product);
     _products = await _db.getAllProducts();
     _highlightedBarcode = product.barcodeNo;
+    notifyListeners();
+  }
+
+  /// Quickly increments or decrements [Product.stockInfo], clamping at 0.
+  Future<void> adjustStock(Product product, int delta) async {
+    final current = product.stockInfo ?? 0;
+    final next = (current + delta).clamp(0, 999999);
+    await _db.updateProduct(product.copyWith(stockInfo: next));
+    _products = await _db.getAllProducts();
     notifyListeners();
   }
 

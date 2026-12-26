@@ -3,11 +3,14 @@ import 'package:provider/provider.dart';
 
 import '../models/product.dart';
 import '../providers/product_provider.dart';
+import '../theme/app_theme.dart';
+import '../widgets/market_awning.dart';
 import '../widgets/product_card.dart';
 import '../widgets/product_form_dialog.dart';
+import 'category_products_screen.dart';
 import 'settings_screen.dart';
 
-/// Main screen featuring barcode search and a responsive product grid.
+/// Main supermarket shelf & barcode lookup screen.
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
 
@@ -137,140 +140,542 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
+  void _openCategory(String category) {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => CategoryProductsScreen(category: category),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    final textTheme = Theme.of(context).textTheme;
+
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Barcode Product Tracker'),
-        actions: [
-          FilledButton.icon(
-            onPressed: () => _openProductForm(),
-            icon: const Icon(Icons.add),
-            label: const Text('Add Product'),
-          ),
-          const SizedBox(width: 4),
-          IconButton(
-            tooltip: 'Settings',
-            onPressed: _openSettings,
-            icon: const Icon(Icons.settings),
-          ),
-          const SizedBox(width: 8),
-        ],
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: () => _openProductForm(),
+        icon: const Icon(Icons.add),
+        label: const Text('Add Product'),
       ),
       body: Consumer<ProductProvider>(
         builder: (context, provider, _) {
           final highlighted = provider.highlightedBarcode;
-
-          // Keep highlighted product first so the user sees it immediately.
-          final sortedProducts = List<Product>.from(provider.products);
+          final categories = provider.categories;
+          Product? matchedProduct;
           if (highlighted != null) {
-            sortedProducts.sort((a, b) {
-              if (a.barcodeNo == highlighted) return -1;
-              if (b.barcodeNo == highlighted) return 1;
-              return 0;
-            });
+            for (final item in provider.products) {
+              if (item.barcodeNo == highlighted) {
+                matchedProduct = item;
+                break;
+              }
+            }
           }
 
           return Column(
             children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: TextField(
-                        controller: _barcodeSearchController,
-                        textInputAction: TextInputAction.search,
-                        onSubmitted: (_) => _handleSearch(),
-                        decoration: InputDecoration(
-                          labelText: 'Barcode Number',
-                          hintText: 'Enter barcode (e.g. 869000100001)',
-                          prefixIcon: const Icon(Icons.qr_code),
-                          suffixIcon: _barcodeSearchController.text.isNotEmpty ||
-                                  highlighted != null
-                              ? IconButton(
-                                  tooltip: 'Clear search',
-                                  onPressed: () => _clearSearch(provider),
-                                  icon: const Icon(Icons.clear),
-                                )
-                              : null,
-                          border: const OutlineInputBorder(),
+              // Red & White Supermarket Awning Header
+              MarketAwning(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 10, 12, 10),
+                  child: Row(
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.all(8),
+                        decoration: BoxDecoration(
+                          color: Colors.white.withValues(alpha: 0.20),
+                          borderRadius: BorderRadius.circular(10),
                         ),
-                        onChanged: (_) => setState(() {}),
+                        child: const Icon(
+                          Icons.storefront_rounded,
+                          color: Colors.white,
+                          size: 22,
+                        ),
                       ),
-                    ),
-                    const SizedBox(width: 12),
-                    SizedBox(
-                      height: 56,
-                      child: FilledButton.icon(
-                        onPressed: _handleSearch,
-                        icon: const Icon(Icons.search),
-                        label: const Text('Search'),
+                      const SizedBox(width: 10),
+                      const Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Market Shelf',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                color: Colors.white,
+                                fontSize: 21,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                            Text(
+                              'Barcode & Inventory',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                color: Colors.white70,
+                                fontSize: 12,
+                                fontWeight: FontWeight.w500,
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
-                    ),
-                  ],
+                      IconButton(
+                        tooltip: 'Settings',
+                        onPressed: _openSettings,
+                        style: IconButton.styleFrom(
+                          backgroundColor: Colors.white.withValues(alpha: 0.18),
+                        ),
+                        icon: const Icon(
+                          Icons.settings_outlined,
+                          color: Colors.white,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
+
+              // Main scrollable content
               Expanded(
                 child: provider.isLoading
                     ? const Center(child: CircularProgressIndicator())
-                    : sortedProducts.isEmpty
-                        ? Center(
-                            child: Column(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                const Icon(
-                                  Icons.inventory_2_outlined,
-                                  size: 56,
-                                ),
-                                const SizedBox(height: 12),
-                                const Text('No products found in database.'),
-                                const SizedBox(height: 12),
-                                OutlinedButton.icon(
-                                  onPressed: () => _openProductForm(),
-                                  icon: const Icon(Icons.add),
-                                  label: const Text('Add First Product'),
-                                ),
-                              ],
-                            ),
-                          )
-                        : LayoutBuilder(
-                            builder: (context, constraints) {
-                              final width = constraints.maxWidth;
-                              final crossAxisCount = width >= 1000
-                                  ? 3
-                                  : width >= 640
-                                      ? 2
-                                      : 1;
+                    : LayoutBuilder(
+                        builder: (context, constraints) {
+                          final width = constraints.maxWidth;
 
-                              return GridView.builder(
-                                padding: const EdgeInsets.all(16),
-                                gridDelegate:
-                                    SliverGridDelegateWithFixedCrossAxisCount(
-                                  crossAxisCount: crossAxisCount,
-                                  crossAxisSpacing: 12,
-                                  mainAxisSpacing: 12,
-                                  mainAxisExtent: 230,
+                          return CustomScrollView(
+                            slivers: [
+                              SliverToBoxAdapter(
+                                child: Padding(
+                                  padding:
+                                      const EdgeInsets.fromLTRB(16, 14, 16, 0),
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      // Summary chips
+                                      Wrap(
+                                        spacing: 8,
+                                        runSpacing: 6,
+                                        children: [
+                                          _SummaryChip(
+                                            icon: Icons.inventory_2_outlined,
+                                            label:
+                                                '${provider.products.length} Products',
+                                          ),
+                                          _SummaryChip(
+                                            icon: Icons.layers_outlined,
+                                            label:
+                                                '${provider.totalStockCount} In Stock',
+                                          ),
+                                          if (provider.lowStockCount > 0)
+                                            _SummaryChip(
+                                              icon: Icons.warning_amber_rounded,
+                                              label:
+                                                  '${provider.lowStockCount} Low Stock',
+                                              isAlert: true,
+                                            ),
+                                        ],
+                                      ),
+                                      const SizedBox(height: 12),
+
+                                      // Readable barcode search bar
+                                      Row(
+                                        children: [
+                                          Expanded(
+                                            child: TextField(
+                                              controller:
+                                                  _barcodeSearchController,
+                                              textInputAction:
+                                                  TextInputAction.search,
+                                              onSubmitted: (_) =>
+                                                  _handleSearch(),
+                                              onChanged: (_) => setState(() {}),
+                                              decoration: InputDecoration(
+                                                hintText: 'Enter barcode...',
+                                                prefixIcon: const Icon(
+                                                  Icons.qr_code_scanner_rounded,
+                                                ),
+                                                suffixIcon: _barcodeSearchController
+                                                            .text.isNotEmpty ||
+                                                        highlighted != null
+                                                    ? IconButton(
+                                                        tooltip: 'Clear',
+                                                        onPressed: () =>
+                                                            _clearSearch(
+                                                          provider,
+                                                        ),
+                                                        icon: const Icon(
+                                                          Icons.close,
+                                                        ),
+                                                      )
+                                                    : null,
+                                                filled: true,
+                                                fillColor: colorScheme.surface,
+                                                contentPadding:
+                                                    const EdgeInsets.symmetric(
+                                                  horizontal: 14,
+                                                  vertical: 14,
+                                                ),
+                                                border: OutlineInputBorder(
+                                                  borderRadius:
+                                                      BorderRadius.circular(28),
+                                                  borderSide: BorderSide(
+                                                    color: colorScheme
+                                                        .outlineVariant,
+                                                  ),
+                                                ),
+                                                enabledBorder:
+                                                    OutlineInputBorder(
+                                                  borderRadius:
+                                                      BorderRadius.circular(28),
+                                                  borderSide: BorderSide(
+                                                    color: colorScheme
+                                                        .outlineVariant,
+                                                  ),
+                                                ),
+                                              ),
+                                            ),
+                                          ),
+                                          const SizedBox(width: 8),
+                                          FilledButton.icon(
+                                            onPressed: _handleSearch,
+                                            style: FilledButton.styleFrom(
+                                              padding:
+                                                  const EdgeInsets.symmetric(
+                                                horizontal: 16,
+                                                vertical: 15,
+                                              ),
+                                              shape: RoundedRectangleBorder(
+                                                borderRadius:
+                                                    BorderRadius.circular(28),
+                                              ),
+                                            ),
+                                            icon: const Icon(
+                                              Icons.search,
+                                              size: 20,
+                                            ),
+                                            label: const Text('Search'),
+                                          ),
+                                        ],
+                                      ),
+
+                                      // Matched product result (when searched by barcode)
+                                      if (matchedProduct != null) ...[
+                                        const SizedBox(height: 16),
+                                        Row(
+                                          children: [
+                                            Text(
+                                              'Search Result',
+                                              style: textTheme.titleMedium
+                                                  ?.copyWith(
+                                                fontWeight: FontWeight.w800,
+                                              ),
+                                            ),
+                                            const Spacer(),
+                                            TextButton(
+                                              onPressed: () =>
+                                                  _clearSearch(provider),
+                                              child: const Text('Clear'),
+                                            ),
+                                          ],
+                                        ),
+                                        const SizedBox(height: 6),
+                                        SizedBox(
+                                          height: 256,
+                                          width: width >= 640
+                                              ? 420
+                                              : double.infinity,
+                                          child: ProductCard(
+                                            product: matchedProduct,
+                                            isHighlighted: true,
+                                            onEdit: () => _openProductForm(
+                                              existingProduct: matchedProduct,
+                                            ),
+                                            onDelete: () => _confirmDelete(
+                                              matchedProduct!,
+                                            ),
+                                            onDecrementStock: () =>
+                                                provider.adjustStock(
+                                              matchedProduct!,
+                                              -1,
+                                            ),
+                                            onIncrementStock: () =>
+                                                provider.adjustStock(
+                                              matchedProduct!,
+                                              1,
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+
+                                      // Varied-size Market Aisles (Bento Grid)
+                                      if (categories.isNotEmpty) ...[
+                                        const SizedBox(height: 18),
+                                        Row(
+                                          children: [
+                                            Text(
+                                              'Market Aisles',
+                                              style: textTheme.titleMedium
+                                                  ?.copyWith(
+                                                fontWeight: FontWeight.w800,
+                                              ),
+                                            ),
+                                            const SizedBox(width: 8),
+                                            Text(
+                                              '(${categories.length})',
+                                              style: textTheme.bodySmall
+                                                  ?.copyWith(
+                                                color: colorScheme
+                                                    .onSurfaceVariant,
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                        const SizedBox(height: 10),
+                                        _BentoAislesGrid(
+                                          categories: categories,
+                                          provider: provider,
+                                          onTapCategory: _openCategory,
+                                        ),
+                                      ] else if (matchedProduct == null) ...[
+                                        Padding(
+                                          padding: const EdgeInsets.symmetric(
+                                            vertical: 48,
+                                          ),
+                                          child: Center(
+                                            child: Column(
+                                              mainAxisSize: MainAxisSize.min,
+                                              children: [
+                                                Icon(
+                                                  Icons.receipt_long_outlined,
+                                                  size: 52,
+                                                  color: colorScheme
+                                                      .onSurfaceVariant,
+                                                ),
+                                                const SizedBox(height: 10),
+                                                Text(
+                                                  'No products in database.',
+                                                  style: textTheme.titleMedium,
+                                                ),
+                                              ],
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                      const SizedBox(height: 88),
+                                    ],
+                                  ),
                                 ),
-                                itemCount: sortedProducts.length,
-                                itemBuilder: (context, index) {
-                                  final product = sortedProducts[index];
-                                  return ProductCard(
-                                    product: product,
-                                    isHighlighted:
-                                        product.barcodeNo == highlighted,
-                                    onEdit: () =>
-                                        _openProductForm(existingProduct: product),
-                                    onDelete: () => _confirmDelete(product),
-                                  );
-                                },
-                              );
-                            },
-                          ),
+                              ),
+                            ],
+                          );
+                        },
+                      ),
               ),
             ],
           );
         },
+      ),
+    );
+  }
+}
+
+/// Varied-size Bento grid of clickable category aisle cards.
+class _BentoAislesGrid extends StatelessWidget {
+  final List<String> categories;
+  final ProductProvider provider;
+  final ValueChanged<String> onTapCategory;
+
+  const _BentoAislesGrid({
+    required this.categories,
+    required this.provider,
+    required this.onTapCategory,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final rows = <Widget>[];
+    for (var i = 0; i < categories.length; i += 2) {
+      final first = categories[i];
+      final hasSecond = i + 1 < categories.length;
+
+      if (!hasSecond) {
+        rows.add(
+          _AisleCard(
+            category: first,
+            products: provider.productsForCategory(first),
+            isFeatured: true,
+            onTap: () => onTapCategory(first),
+          ),
+        );
+      } else {
+        final second = categories[i + 1];
+        // Alternate which card is wider for a lively supermarket shelf feel.
+        final firstIsWide = (i ~/ 2).isEven;
+        rows.add(
+          Row(
+            children: [
+              Expanded(
+                flex: firstIsWide ? 3 : 2,
+                child: _AisleCard(
+                  category: first,
+                  products: provider.productsForCategory(first),
+                  isFeatured: firstIsWide,
+                  onTap: () => onTapCategory(first),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                flex: firstIsWide ? 2 : 3,
+                child: _AisleCard(
+                  category: second,
+                  products: provider.productsForCategory(second),
+                  isFeatured: !firstIsWide,
+                  onTap: () => onTapCategory(second),
+                ),
+              ),
+            ],
+          ),
+        );
+      }
+
+      if (i + 2 < categories.length) {
+        rows.add(const SizedBox(height: 10));
+      }
+    }
+
+    return Column(children: rows);
+  }
+}
+
+class _AisleCard extends StatelessWidget {
+  final String category;
+  final List<Product> products;
+  final bool isFeatured;
+  final VoidCallback onTap;
+
+  const _AisleCard({
+    required this.category,
+    required this.products,
+    required this.isFeatured,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final color = AppTheme.categoryColor(category);
+    final icon = AppTheme.categoryIcon(category);
+    final totalStock = products.fold<int>(
+      0,
+      (sum, p) => sum + (p.stockInfo ?? 0),
+    );
+
+    return Material(
+      color: color.withValues(alpha: 0.10),
+      borderRadius: BorderRadius.circular(16),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(16),
+        onTap: onTap,
+        child: Container(
+          padding: EdgeInsets.all(isFeatured ? 14 : 12),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: color.withValues(alpha: 0.25)),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Container(
+                    padding: const EdgeInsets.all(8),
+                    decoration: BoxDecoration(
+                      color: color.withValues(alpha: 0.16),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: Icon(icon, color: color, size: isFeatured ? 22 : 19),
+                  ),
+                  const Spacer(),
+                  Icon(
+                    Icons.arrow_forward_ios_rounded,
+                    size: 14,
+                    color: color.withValues(alpha: 0.75),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 10),
+              Text(
+                category,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                      fontWeight: FontWeight.w800,
+                      color: color,
+                    ),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                isFeatured
+                    ? '${products.length} items • $totalStock stock'
+                    : '${products.length} items',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      fontWeight: FontWeight.w500,
+                    ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _SummaryChip extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final bool isAlert;
+
+  const _SummaryChip({
+    required this.icon,
+    required this.label,
+    this.isAlert = false,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    final bg = isAlert
+        ? colorScheme.errorContainer
+        : colorScheme.surfaceContainerLow;
+    final fg = isAlert
+        ? colorScheme.onErrorContainer
+        : colorScheme.onSurfaceVariant;
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+      decoration: BoxDecoration(
+        color: bg,
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 14, color: fg),
+          const SizedBox(width: 5),
+          Text(
+            label,
+            style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                  fontWeight: FontWeight.w700,
+                  color: fg,
+                ),
+          ),
+        ],
       ),
     );
   }
