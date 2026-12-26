@@ -265,12 +265,13 @@ class _ProductFormDialogState extends State<ProductFormDialog> {
                         controller: _stockController,
                         keyboardType: TextInputType.number,
                         decoration: const InputDecoration(
-                          labelText: 'Stock Info (optional)',
+                          labelText: 'Stock',
+                          hintText: 'Optional',
                           border: OutlineInputBorder(),
                         ),
                         validator: (v) => _nonNegativeIntValidator(
                           v,
-                          'Stock Info',
+                          'Stock',
                           optional: true,
                         ),
                       ),

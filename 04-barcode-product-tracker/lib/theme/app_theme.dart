@@ -59,6 +59,8 @@ class AppTheme {
         return Icons.cookie_outlined;
       case 'produce':
         return Icons.eco_outlined;
+      case 'butcher':
+        return Icons.set_meal_outlined;
       default:
         return Icons.shopping_bag_outlined;
     }
@@ -80,6 +82,8 @@ class AppTheme {
         return const Color(0xFFDB2777);
       case 'produce':
         return const Color(0xFF15803D);
+      case 'butcher':
+        return const Color(0xFFB91C1C);
       default:
         return marketGreen;
     }

@@ -68,31 +68,6 @@ class _HomeScreenState extends State<HomeScreen> {
 
     if (match != null) {
       _showMessage('Found "${match.productName}".');
-      return;
-    }
-
-    final shouldAdd = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Product Not Found'),
-        content: const Text(
-          'Product not found. Would you like to add a new product?',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(false),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.of(ctx).pop(true),
-            child: const Text('Add Product'),
-          ),
-        ],
-      ),
-    );
-
-    if (shouldAdd == true && mounted) {
-      await _openProductForm(initialBarcode: query);
     }
   }
 
@@ -154,14 +129,11 @@ class _HomeScreenState extends State<HomeScreen> {
     final textTheme = Theme.of(context).textTheme;
 
     return Scaffold(
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => _openProductForm(),
-        icon: const Icon(Icons.add),
-        label: const Text('Add Product'),
-      ),
       body: Consumer<ProductProvider>(
         builder: (context, provider, _) {
           final highlighted = provider.highlightedBarcode;
+          final searchQuery = provider.lastSearchQuery;
+          final isSearching = searchQuery != null && searchQuery.isNotEmpty;
           final categories = provider.categories;
           Product? matchedProduct;
           if (highlighted != null) {
@@ -172,6 +144,9 @@ class _HomeScreenState extends State<HomeScreen> {
               }
             }
           }
+          final similarProducts = isSearching
+              ? provider.similarBarcodeMatches(searchQuery)
+              : const <Product>[];
 
           return Column(
             children: [
@@ -362,57 +337,192 @@ class _HomeScreenState extends State<HomeScreen> {
                                         ],
                                       ),
 
-                                      // Matched product result (when searched by barcode)
-                                      if (matchedProduct != null) ...[
+                                      // Search mode: hide Market Aisles and show match / not-found + similar barcodes
+                                      if (isSearching) ...[
                                         const SizedBox(height: 16),
-                                        Row(
-                                          children: [
-                                            Text(
-                                              'Search Result',
-                                              style: textTheme.titleMedium
-                                                  ?.copyWith(
-                                                fontWeight: FontWeight.w800,
+                                        if (matchedProduct != null) ...[
+                                          Row(
+                                            children: [
+                                              Text(
+                                                'Search Result',
+                                                style: textTheme.titleMedium
+                                                    ?.copyWith(
+                                                  fontWeight: FontWeight.w800,
+                                                ),
+                                              ),
+                                              const Spacer(),
+                                              TextButton(
+                                                onPressed: () =>
+                                                    _clearSearch(provider),
+                                                child: const Text('Clear'),
+                                              ),
+                                            ],
+                                          ),
+                                          const SizedBox(height: 6),
+                                          SizedBox(
+                                            height: 256,
+                                            width: width >= 640
+                                                ? 420
+                                                : double.infinity,
+                                            child: ProductCard(
+                                              product: matchedProduct,
+                                              isHighlighted: true,
+                                              onEdit: () => _openProductForm(
+                                                existingProduct: matchedProduct,
+                                              ),
+                                              onDelete: () => _confirmDelete(
+                                                matchedProduct!,
+                                              ),
+                                              onDecrementStock: () =>
+                                                  provider.adjustStock(
+                                                matchedProduct!,
+                                                -1,
+                                              ),
+                                              onIncrementStock: () =>
+                                                  provider.adjustStock(
+                                                matchedProduct!,
+                                                1,
                                               ),
                                             ),
-                                            const Spacer(),
-                                            TextButton(
-                                              onPressed: () =>
-                                                  _clearSearch(provider),
-                                              child: const Text('Clear'),
-                                            ),
-                                          ],
-                                        ),
-                                        const SizedBox(height: 6),
-                                        SizedBox(
-                                          height: 256,
-                                          width: width >= 640
-                                              ? 420
-                                              : double.infinity,
-                                          child: ProductCard(
-                                            product: matchedProduct,
-                                            isHighlighted: true,
-                                            onEdit: () => _openProductForm(
-                                              existingProduct: matchedProduct,
-                                            ),
-                                            onDelete: () => _confirmDelete(
-                                              matchedProduct!,
-                                            ),
-                                            onDecrementStock: () =>
-                                                provider.adjustStock(
-                                              matchedProduct!,
-                                              -1,
-                                            ),
-                                            onIncrementStock: () =>
-                                                provider.adjustStock(
-                                              matchedProduct!,
-                                              1,
+                                          ),
+                                        ] else ...[
+                                          Card(
+                                            child: Padding(
+                                              padding: const EdgeInsets.all(16),
+                                              child: Column(
+                                                crossAxisAlignment:
+                                                    CrossAxisAlignment.center,
+                                                children: [
+                                                  Row(
+                                                    mainAxisAlignment:
+                                                        MainAxisAlignment
+                                                            .center,
+                                                    children: [
+                                                      Icon(
+                                                        Icons.search_off_rounded,
+                                                        color:
+                                                            colorScheme.error,
+                                                      ),
+                                                      const SizedBox(width: 8),
+                                                      Flexible(
+                                                        child: Text(
+                                                          'No exact product found for "$searchQuery"',
+                                                          textAlign:
+                                                              TextAlign.center,
+                                                          style: textTheme
+                                                              .titleSmall
+                                                              ?.copyWith(
+                                                            fontWeight:
+                                                                FontWeight.w700,
+                                                          ),
+                                                        ),
+                                                      ),
+                                                    ],
+                                                  ),
+                                                  const SizedBox(height: 4),
+                                                  Text(
+                                                    'Would you like to add a new product?',
+                                                    textAlign: TextAlign.center,
+                                                    style: textTheme.bodySmall
+                                                        ?.copyWith(
+                                                      color: colorScheme
+                                                          .onSurfaceVariant,
+                                                    ),
+                                                  ),
+                                                  const SizedBox(height: 14),
+                                                  SizedBox(
+                                                    width: double.infinity,
+                                                    child: Wrap(
+                                                      alignment:
+                                                          WrapAlignment.center,
+                                                      spacing: 10,
+                                                      runSpacing: 8,
+                                                      children: [
+                                                        FilledButton.icon(
+                                                          onPressed: () =>
+                                                              _openProductForm(
+                                                            initialBarcode:
+                                                                searchQuery,
+                                                          ),
+                                                          icon: const Icon(
+                                                            Icons.add,
+                                                            size: 18,
+                                                          ),
+                                                          label: const Text(
+                                                            'Add Product',
+                                                          ),
+                                                        ),
+                                                        OutlinedButton(
+                                                          onPressed: () =>
+                                                              _clearSearch(
+                                                            provider,
+                                                          ),
+                                                          child: const Text(
+                                                            'Back to Aisles',
+                                                          ),
+                                                        ),
+                                                      ],
+                                                    ),
+                                                  ),
+                                                ],
+                                              ),
                                             ),
                                           ),
-                                        ),
-                                      ],
-
-                                      // Varied-size Market Aisles (Bento Grid)
-                                      if (categories.isNotEmpty) ...[
+                                        ],
+                                        if (similarProducts.isNotEmpty) ...[
+                                          const SizedBox(height: 18),
+                                          Text(
+                                            'Closest Barcode Matches',
+                                            style: textTheme.titleMedium
+                                                ?.copyWith(
+                                              fontWeight: FontWeight.w800,
+                                            ),
+                                          ),
+                                          const SizedBox(height: 10),
+                                          GridView.builder(
+                                            shrinkWrap: true,
+                                            physics:
+                                                const NeverScrollableScrollPhysics(),
+                                            gridDelegate:
+                                                SliverGridDelegateWithFixedCrossAxisCount(
+                                              crossAxisCount: width >= 1000
+                                                  ? 3
+                                                  : width >= 640
+                                                      ? 2
+                                                      : 1,
+                                              crossAxisSpacing: 12,
+                                              mainAxisSpacing: 12,
+                                              mainAxisExtent: 256,
+                                            ),
+                                            itemCount: similarProducts.length,
+                                            itemBuilder: (context, index) {
+                                              final item =
+                                                  similarProducts[index];
+                                              return ProductCard(
+                                                product: item,
+                                                isHighlighted: false,
+                                                onEdit: () => _openProductForm(
+                                                  existingProduct: item,
+                                                ),
+                                                onDelete: () =>
+                                                    _confirmDelete(item),
+                                                onDecrementStock: () =>
+                                                    provider.adjustStock(
+                                                  item,
+                                                  -1,
+                                                ),
+                                                onIncrementStock: () =>
+                                                    provider.adjustStock(
+                                                  item,
+                                                  1,
+                                                ),
+                                              );
+                                            },
+                                          ),
+                                        ],
+                                      ]
+                                      // Default mode: Varied-size Market Aisles (Bento Grid)
+                                      else if (categories.isNotEmpty) ...[
                                         const SizedBox(height: 18),
                                         Row(
                                           children: [
@@ -440,7 +550,31 @@ class _HomeScreenState extends State<HomeScreen> {
                                           provider: provider,
                                           onTapCategory: _openCategory,
                                         ),
-                                      ] else if (matchedProduct == null) ...[
+                                        const SizedBox(height: 14),
+                                        SizedBox(
+                                          width: double.infinity,
+                                          height: 44,
+                                          child: FilledButton.icon(
+                                            onPressed: () => _openProductForm(),
+                                            style: FilledButton.styleFrom(
+                                              shape: RoundedRectangleBorder(
+                                                borderRadius:
+                                                    BorderRadius.circular(14),
+                                              ),
+                                            ),
+                                            icon: const Icon(
+                                              Icons.add,
+                                              size: 18,
+                                            ),
+                                            label: const Text(
+                                              'Add Product',
+                                              style: TextStyle(
+                                                fontWeight: FontWeight.w700,
+                                              ),
+                                            ),
+                                          ),
+                                        ),
+                                      ] else ...[
                                         Padding(
                                           padding: const EdgeInsets.symmetric(
                                             vertical: 48,

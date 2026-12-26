@@ -44,6 +44,53 @@ class ProductProvider extends ChangeNotifier {
     return _products.where((p) => p.category == category).toList();
   }
 
+  /// Returns products ranked by barcode similarity to [query],
+  /// excluding an exact match.
+  List<Product> similarBarcodeMatches(String query, {int limit = 6}) {
+    final trimmed = query.trim();
+    if (trimmed.isEmpty) return const [];
+
+    final candidates =
+        _products.where((p) => p.barcodeNo != trimmed).toList();
+
+    int score(Product p) {
+      final b = p.barcodeNo;
+      if (b.startsWith(trimmed)) return 0;
+      if (b.contains(trimmed)) return 1;
+      return 2 + _levenshtein(b, trimmed);
+    }
+
+    candidates.sort((a, b) {
+      final cmp = score(a).compareTo(score(b));
+      if (cmp != 0) return cmp;
+      return a.barcodeNo.compareTo(b.barcodeNo);
+    });
+
+    return candidates.take(limit).toList();
+  }
+
+  int _levenshtein(String a, String b) {
+    if (a == b) return 0;
+    if (a.isEmpty) return b.length;
+    if (b.isEmpty) return a.length;
+
+    var prev = List<int>.generate(b.length + 1, (i) => i);
+    for (var i = 0; i < a.length; i++) {
+      final curr = List<int>.filled(b.length + 1, 0);
+      curr[0] = i + 1;
+      for (var j = 0; j < b.length; j++) {
+        final cost = a.codeUnitAt(i) == b.codeUnitAt(j) ? 0 : 1;
+        curr[j + 1] = [
+          curr[j] + 1,
+          prev[j + 1] + 1,
+          prev[j] + cost,
+        ].reduce((x, y) => x < y ? x : y);
+      }
+      prev = curr;
+    }
+    return prev[b.length];
+  }
+
   int get totalStockCount => _products.fold<int>(
         0,
         (sum, p) => sum + (p.stockInfo ?? 0),

@@ -72,11 +72,6 @@ class CategoryProductsScreen extends StatelessWidget {
     final catIcon = AppTheme.categoryIcon(category);
 
     return Scaffold(
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => _openProductForm(context),
-        icon: const Icon(Icons.add),
-        label: const Text('Add Product'),
-      ),
       body: Consumer<ProductProvider>(
         builder: (context, provider, _) {
           final products = provider.productsForCategory(category);
