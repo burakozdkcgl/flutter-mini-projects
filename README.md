@@ -1,16 +1,22 @@
 # Flutter Mini Projects
 
-> **IMPORTANT NOTE**  
-> For privacy and security reasons, personal/student information is not stored in this public repository. All required student and submission details are provided in the submitted assignment PDF report.
+a collection of flutter mini apps exploring clean ui design, responsive layouts, and interactive mobile experiences.
+
+---
+
+## Barcode Product Tracker
+
+| | | |
+| :---: | :---: | :---: |
+| <img src="docs/screenshots/assignment4_01_home_aisles.png" width="280" /> | <img src="docs/screenshots/assignment4_02_beverages_aisle.png" width="280" /> | <img src="docs/screenshots/assignment4_03_search_1234.png" width="280" /> |
 
 ---
 
 ## Realtime Chat App
 
-| | |
-| :---: | :---: |
-| <img src="docs/screenshots/assignment3_01_identity_live_cat.png" width="280" /> | <img src="docs/screenshots/assignment3_02_identity_local_dog.png" width="280" /> |
-| <img src="docs/screenshots/assignment3_03_chat_cat_messages.png" width="280" /> | <img src="docs/screenshots/assignment3_04_chat_dog_empty.png" width="280" /> |
+| | | |
+| :---: | :---: | :---: |
+| <img src="docs/screenshots/assignment3_01_identity_live_cat.png" width="280" /> | <img src="docs/screenshots/assignment3_02_identity_local_dog.png" width="280" /> | <img src="docs/screenshots/assignment3_03_chat_cat_messages.png" width="280" /> |
 
 ---
 
